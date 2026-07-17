@@ -1,0 +1,58 @@
+---
+title: "DE_20092024"
+author: "Mateo_Fandiño"
+date: "2024-09-20"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+library(readxl)
+library(profileR)
+df = read_excel("C:/Users/Ingma/Downloads/DARGHAN/DATAMEDIDASREPETIDAS.xlsx",
+                sheet = "dmr_2ways")
+```
+
+```{r}
+head(df)
+df1 = cbind(df[,1:5])
+
+prof = profileR::pbg(data=df1[,2:5], group=df1[,1],
+              original.names=TRUE,
+              profile.plot=TRUE)
+summary(prof)
+# perfiles no paralelos, interacción de los tratamientos.
+```
+
+
+```{r}
+df2 = df1[-c(13:18),]
+
+prof2 = profileR::pbg(data=df2[,2:5], group=df2[,1],
+              original.names=TRUE,
+              profile.plot=TRUE)
+summary(prof2)
+#Perfiles paralelos
+#coincidentes, iguales tratamientos
+#no horizontales.
+### No difieren los tratamientos y hubo efecto del tiempo
+```
+
+```{r}
+library(corrplot)
+corrplot(cor(df1[,2:5]), type = "u", method = "n", diag = F)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,180 @@
+---
+title: "DE_22032024"
+author: "MaT"
+date: "2024-03-22"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+set.seed(123)
+# Factor
+linea = gl(12, 3, 36, paste0("L", 1:12))
+
+#Bloques
+lotes = gl(3, 1, 36, paste0("B", 1:4))
+
+#Respuesta
+proteina = c(rnorm(n = 36, 2, 0.25),
+             rnorm(n = 36, 4, 0.25),
+             rnorm(n = 36, 8, 0.25))
+```
+
+```{r}
+df = data.frame(lotes, linea, proteina)
+library(collapsibleTree)
+collapsibleTree(df, 
+                c("lotes", "linea", "proteina"))
+```
+
+```{r}
+## Analisis descriptivo
+# Medir, Tabular, Graficar
+
+library(ggplot2)
+
+ggplot(df, aes(x = linea, y = proteina,
+               fill = linea))+
+    geom_col()+
+    facet_wrap(~lotes)+
+    theme_classic()
+```
+
+```{r}
+library(dplyr)
+df %>% 
+    group_by(linea) %>% 
+    summarise(Medias = mean(proteina),
+              Desv = sd(proteina),
+              CV = 100*Desv/Medias)
+```
+
+```{r}
+df %>% 
+    group_by(lotes) %>% 
+    summarise(Medias = mean(proteina),
+              Desv = sd(proteina),
+              CV = 100*Desv/Medias)
+```
+
+## Inferencial
+
+*Modelo de diseño*
+
+$$Y_{ij} = \mu + \beta_{i} + \tau_{j} + \epsilon_{ij}$$
+$$i : 1, 2, 3$$
+$$j : 1, ... ,12$$
+
+* Hipótesis *
+$$H_0 : \tau_1 = \tau_2 = \dots = \tau_{12} = 0$$
+
+## Tabla de analisis de varianza
+
+```{r}
+mod1 = aov(proteina ~ lotes+linea, df)
+summary(mod1)
+```
+
+<!-- Mayor variabilidad por lineas que por lotes, revisando el Mean Sq, el mayor causa las diferencias. Variabilidad residual: no causada pro lotes ni linea -->
+
+<!-- La variabilidad de las lineas es aprox. 350 veces más grande que la variabilidad residual -->
+
+<!-- p.valor para la linea es 2*10^-16 aprox.: 0. Como el valor del p.valor es mucho menor que el 5% rechazo la H_0 -->
+
+*Como al menos 1 de las lineas es diferente 1 de la otra, ¿Cuál causó las diferencias?*
+
+```{r}
+par(mai=c(1,1,1.25,1))
+library(multcomp)
+tukey1 <- glht(mod1, linfct=mcp(linea="Tukey"))
+cld(tukey1)
+plot(cld(tukey1))
+```
+
+## Eficiencia de bloqueo
+¿Valió la pena en el experimento bloquear (lotes)?
+
+```{r}
+H = unlist(summary(mod1))[10]
+ifelse(H<1, "No valió la pena bloquear",
+       "Si valió la pena")
+```
+
+<!-- Como no valió la pena bloquear, "suprimo los bloques del modelo" -->
+
+```{r}
+mod2 = aov(proteina ~ linea, df)
+summary(mod2)
+```
+
+```{r}
+tukey2 <- glht(mod2, linfct=mcp(linea="Tukey"))
+cld(tukey2)
+plot(cld(tukey2))
+```
+
+gl del error en el modelo1 (bloques) :  22
+gl del error en el modelo2 (sin bloques) :  24
+
+## Supuestos
+*Normalidad*
+
+```{r}
+shapiro.test(mod1$residuals)
+shapiro.test(mod2$residuals)
+```
+
+* Se cumple >5%
+
+*Igualdad de Varianzas*
+
+```{r}
+bartlett.test(mod1$residuals, df$linea)
+bartlett.test(mod2$residuals, df$linea)
+```
+
+* Se cumple >5%
+
+*Dependencia espacial*
+
+```{r}
+xy = expand.grid(x = seq(0,4, 0.5),
+            y = seq(0, 1.5, 0.5))
+
+plot(xy)
+abline(v = c(1.1, 2.6), col = "red")
+```
+
+```{r}
+dist_m = as.matrix(dist(cbind(xy$x, xy$y)))
+dist_inv = 1/dist_m
+diag(dist_inv) = 0
+W = dist_inv
+image(W)
+```
+
+```{r}
+library(ape)
+
+Moran.I(mod1$residuals, W)
+Moran.I(mod2$residuals, W)
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

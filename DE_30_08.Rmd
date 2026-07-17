@@ -1,0 +1,53 @@
+---
+title: "Diseño"
+output: html_document
+date: '2024-08-30'
+---
+
+# Diseño en parcelas divididas
+```{r}
+Dat <- data.frame(list(
+  observation = 1:24,
+  replicate = rep(c("I","II","III"),each =8),
+  riego = rep(rep(c("R0","R1"),each = 4),3),# Factor 1
+  genotipo = rep(c("gen_0","gen_1","gen_2","gen_3"),times = 6 ),# Factor 2
+  yield = c(13.8,15.5,21.0,18.9,19.3,22.2,25.3,25.9,
+            13.5,15.0,22.7,18.3,18.0,24.2,24.8,26.7,
+            13.2,15.2,22.3,19.6,20.5,25.4,28.4,27.6)
+  ))
+head(Dat)
+```
+
+```{r}
+library(collapsibleTree)
+collapsibleTree(Dat,c('replicate','riego','genotipo'),collapsed = FALSE)
+```
+
+```{r}
+aov.bad <- aov(yield~genotipo*riego, data =Dat)
+summary(aov.bad)
+```
+
+```{r}
+interaction.plot(Dat$riego,Dat$genotipo,Dat$yield)
+Dat$Trat=interaction(Dat$genotipo,Dat$riego)
+tab=tapply(Dat$yield, list(Dat$genotipo,Dat$riego), mean)
+addmargins(tab,FUN = mean)
+tab
+```
+
+```{r}
+library(agricolae)
+aov.good<- aov(yield~ riego*genotipo+Error(replicate:riego), data =Dat)
+summary(aov.good)
+```
+
+```{r}
+library(ggplot2)
+ggplot(data=Dat,aes(x=genotipo,y=yield,fill=Trat))+
+  geom_boxplot()+
+  facet_wrap(~riego)+
+  theme_bw()+
+  theme(legend.position = 'none')
+```
+

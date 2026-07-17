@@ -1,0 +1,224 @@
+---
+title: "Medidas Repetidas"
+output: html_document
+date: "2024-09-13"
+---
+```{r}
+library(tidyverse)
+library(ggpubr)
+library(rstatix)
+library(readxl)
+```
+```{r}
+# Analisis de varianza para medidas repetidas de una via
+# Datos en formato ancho
+data=read_xlsx("/Users/jorgeandresjolahernandez/Downloads/DATAMEDIDASREPETIDAS.xlsx",sheet = 'dmr_1way')
+```
+```{r}
+# Datos en formato largo
+# Respuesta= Puntuación asociada al daño
+data_larg <- data %>%
+  gather(key = "time", value = "respuesta", AUDPS15, AUDPS30, AUDPS45, AUDPS60) %>%
+  convert_as_factor(time)
+data_larg$id=rep(seq(1,18),4)
+head(data_larg, 10)
+```
+```{r}
+# Resumen Estadistico
+data_larg %>%
+  group_by(time) %>%
+  get_summary_stats(respuesta, type = "mean_sd")
+```
+
+```{r}
+bxp <- ggboxplot(data_larg, x = "time", y = "respuesta", add = "point")
+bxp
+```
+```{r}
+#Check assumptions
+data_larg %>%
+  group_by(time) %>%
+  identify_outliers(respuesta)
+```
+```{r}
+# Normalidad
+hist(data_larg$respuesta,breaks=5)
+shapiro.test(data_larg$respuesta)
+# Supuesto de esfericidad (Una manera de comparar variablidad entre pares de tiempos)(Comparación de varianzas)
+res.aov <- anova_test(data = data_larg, dv = respuesta,wid=id, within = time) # Mauchly’s test
+# El valor de P de la prueba de esfericidad es menor a 0.05, esto rechaza la hipotesis de esfericidad
+get_anova_table(res.aov) 
+
+res.aov$`Sphericity Corrections`
+```
+```{r}
+# Boxplot con logaritmo
+bxp <- ggboxplot(data_larg, x = "time", y = "log_daño", add = "point")
+bxp
+```
+
+```{r}
+# Transformación logaritmica 
+data_larg$log_daño=log(data_larg$respuesta)
+# Anova con respuesta logaritmica
+res.aov2 <- anova_test(data = data_larg, dv = log_daño,wid=id, within = time) # Mauchly’s test
+res.aov2 # Pvalor paso de ser de 6.08e-05 a mas del 2% --> 0.021 
+get_anova_table(res.aov2) 
+```
+Unica hipotesis --> Se rechaza con 4.28e-47     *
+$$H_o:\mu_{t_{15}}=\mu_{t_{30}}=\mu_{t_{45}}=\mu_{t_{60}}$$
+
+
+```{r}
+pwc <- data_larg %>%
+  pairwise_t_test(
+    log_daño ~ time, paired = TRUE,
+    p.adjust.method = "bonferroni"
+    )
+pwc
+pwc2 <- data_larg %>%
+  pairwise_t_test(
+    log_daño ~ time, paired = TRUE,
+    p.adjust.method = "BH"
+    )
+pwc2
+```
+```{r}
+pwc <- pwc %>% add_xy_position(x = "time")
+bxp + 
+  stat_pvalue_manual(pwc) +
+  labs(
+    subtitle = get_test_label(res.aov2, detailed = TRUE),
+    caption = get_pwc_label(pwc)
+  )
+```
+```{r}
+# Analisis de varianza para medidas repetidas de dos vias
+# Datos en formato ancho
+data2=read_xlsx("/Users/jorgeandresjolahernandez/Downloads/DATAMEDIDASREPETIDAS.xlsx",sheet = 'dmr_2ways')
+data2
+```
+```{r}
+# Inspect some random rows of the data by groups
+set.seed(123)
+data2 %>% sample_n_by(treatment, time, size = 1)
+
+# Formato ancho
+data2_larg <- data2 %>%
+  gather(key = "time", value = "respuesta", AUDPS15, AUDPS30, AUDPS45,AUDPS60) %>%
+  convert_as_factor(time)
+head(data2_larg)
+```
+```{r}
+data2_larg %>%
+  group_by(tratamientos, time) %>%
+  get_summary_stats(respuesta, type = "mean_sd")
+```
+```{r}
+bxp <- ggboxplot(
+  data2_larg, x = "time", y = "respuesta",
+  color = "tratamientos", palette = "jco"
+  )
+bxp
+```
+```{r}
+data2_larg %>%
+  group_by(tratamientos, time) %>%
+  identify_outliers(respuesta)
+```
+```{r}
+#Atipicos con logaritmo de daño
+data2_larg$log_daño=log(data2_larg$respuesta)
+
+data2_larg %>%
+  group_by(tratamientos, time) %>%
+  identify_outliers(log_daño)
+```
+```{r}
+nrow(data2_larg)
+data2_larg$id=rep(seq(1,6),12)
+# Anova sin log
+res.aov <- anova_test(
+  data = data2_larg, dv = respuesta, wid = id,
+  within = c(tratamientos, time)
+  )
+# Anova con log
+res.aov <- anova_test(
+  data = data2_larg, dv = log_daño, wid = id,
+  within = c(tratamientos, time)
+  ) # Tres hipotesis: Factor, Tiempo e interacción
+    # No hay interacción: 1.47e-01
+    # Hay efecto del tiempo: 4.64e-22
+    # Hay efecto del tratamiento: 1.02e-05
+res.aov
+get_anova_table(res.aov)
+```
+```{r}
+one.way <- data2_larg %>%
+  group_by(time) %>%
+  anova_test(dv = log_daño, wid = id, within = tratamientos) %>%
+  get_anova_table() %>%
+  adjust_pvalue(method = "bonferroni")
+one.way
+```
+```{r}
+one.way <- data2_larg %>%
+  group_by(tratamientos) %>%
+  anova_test(dv = log_daño, wid = id, within = time) %>%
+  get_anova_table() %>%
+  adjust_pvalue(method = "bonferroni")
+one.way
+```
+```{r}
+# Pairwise comparisons between time points
+pwc2 <- data2_larg %>%
+  group_by(tratamientos) %>%
+  pairwise_t_test(
+    log_daño ~ time, paired = TRUE,
+    p.adjust.method = "bonferroni"
+    )
+pwc2
+```
+```{r}
+pwc <- data2_larg %>%
+  group_by(time) %>%
+  pairwise_t_test(
+    log_daño ~ tratamientos, paired = TRUE,
+    p.adjust.method = "bonferroni"
+    )
+pwc
+```
+```{r}
+pwc <- pwc %>% add_xy_position(x = "time")
+bxp + 
+  stat_pvalue_manual(pwc, tip.length = 0, hide.ns = TRUE) +
+  labs(
+    subtitle = get_test_label(res.aov, detailed = TRUE),
+    caption = get_pwc_label(pwc)
+  )
+```
+## Pagina Web Medidas Repetidas
+https://www.datanovia.com/en/lessons/repeated-measures-anova-in-r/v
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,108 @@
+---
+title: "Diseño 23-26/07/2023"
+output: html_document
+date: '2024-07-23'
+---
+# Clase de repaso
+
+## Diseño Factorial simple en arreglo completamente al azar (FSCA)
+Factorial simple --> Solo un factor
+Completamente al azar: Aleatorización sin restricción
+```{r}
+set.seed(123)
+# Factor --> Densidad de siembra
+ds=gl(3,12,36,paste0('DS_',c(30,40,50)))
+# Respuesta --> Diametro de tallos a 20 cm de altura desde el suelo
+diam1=rnorm(36,mean = 1.8,sd=0.25)
+# Se establece o se fija número de decimales
+options(digits = 3)
+# Creando diferencia a proposito
+diam2=c(rnorm(12,mean=1.7,sd=0.20),
+        rnorm(12,mean=1.72,sd=0.21),
+        rnorm(12,mean=1.55,sd=0.22))
+
+datos=data.frame(ds,
+                 diam2)
+head(datos)
+```
+### Analisis descriptivo de nuestros datos
+Medir, tabular y graficar
+```{r}
+# Resumen de nuestros datos de diametro
+summary(diam2) # Estadisticas globales
+
+# Estadisticas por grupo
+library(psych)
+psych::describe.by(datos$diam2,datos$ds)
+
+# Sin usar librerias 
+medias=tapply(datos$diam2, datos$ds, mean);
+tapply(datos$diam2, datos$ds, var)
+tapply(datos$diam2, datos$ds, min)
+tapply(datos$diam2, datos$ds, max)
+tapply(datos$diam2, datos$ds, range)
+desv=tapply(datos$diam2, datos$ds, sd)
+
+desv/medias # Coeficiente de variacion
+
+medias
+```
+#### Graficacion
+```{r}
+# Diagrama de cajas Boxplot
+boxplot(datos$diam2~datos$ds,col=c('yellow','cyan','green'))
+points(x=c(1,2,3),y=medias,col='red',pch=16,cex=2) #Se grafican medias
+```
+```{r}
+# Diagrama de violin
+library(ggplot2)
+ggplot(datos, aes(x=ds,y=diam2,fill=ds))+
+  geom_boxplot()+
+  geom_violin(alpha=0.1)+
+  theme_minimal()+
+  theme(legend.position='none')
+```
+### Analisis Inferencial
+#### Prueba de hipotesis
+$$H_o:\mu_{30}=\mu_{40}=\mu_{50}\\
+H_a: H_o \text{es falsa}~ \text{(Por lo menos una es diferente)}$$
+#### Modelo de diseño
+$$Y_{ij}=\mu+\tau_i+\epsilon_{ij}$$
+```{r}
+# Analisis de varianza
+mod1=aov(datos$diam2~datos$ds)
+summary(mod1)
+
+ifelse(unlist(summary(mod1))[[9]]<0.05,
+       'Rechaza Ho','No rechaza Ho')
+
+# Interpretación:
+# Como p = 0.017 se rechaza hipotesis nula, por lo tanto los datos proveen evidencia en contra de la hipotesis nula
+```
+Ya sabemos que hay diferencia:
+¿Quienes son los diferentes?
+```{r}
+# Prueba de tukey de comparaciones multiples
+tt=TukeyHSD(mod1)
+tt
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

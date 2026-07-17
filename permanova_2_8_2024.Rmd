@@ -1,0 +1,93 @@
+---
+title: "Efectos"
+output: html_document
+date: '2024-08-02'
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(RVAideMemoire)
+```
+# generacion datos
+
+```{r}
+
+set.seed(123)
+pp=sort(runif(n = 36,min = 20,max = 40),decreasing=T)
+pp
+
+cacl=gl(4,9,36,paste0("D",1:4))
+df=data.frame(cacl=cacl,pp=pp)
+df
+```
+
+# Boxplot por trt
+```{r}
+boxplot(pp~cacl)
+```
+
+# anova base
+```{r}
+mod=aov(pp~cacl)
+res=mod$residuals
+```
+
+# supuestos
+
+## normalidad
+```{r}
+shapiro.test(res)
+qqplot(x = pp,y = res)
+
+```
+# homocedasticidad
+$$H_0:\sigma^2_{T1}=\sigma^2_{T2}\dots=\sigma^2_{T4}\\H_a:H_0~es~falsa$$
+```{r}
+
+# varianzas or grupo
+tapply(df$pp,df$cacl,var)
+# prueba de hipotesis
+bartlett.test(pp~cacl)
+```
+## analisis de varianza permutacional
+```{r}
+# usando libreria RVAdememoire
+mod_perm=perm.anova(pp~cacl,data = df,nperm = 1000)
+mod_perm
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

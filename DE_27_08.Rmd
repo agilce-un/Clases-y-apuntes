@@ -1,0 +1,109 @@
+---
+title: "DE 27_08"
+author: "JECB"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+# Dosis de nitrogeno
+set.seed(123)
+nit=gl(4,12,48,c('Control','10','20','30'))
+clf=c(rnorm(12,200,10),
+      rnorm(36,250,10))
+```
+
+```{r}
+# Carbono organico del suelo
+soc=sort(rnorm(48,2.5,0.5))
+pH=runif(48,5.5,6.5)
+datos=data.frame(nit,clf,soc,pH)
+head(datos)
+library(ggplot2)
+ggplot(data = datos,aes(x=nit,clf))+
+  geom_boxplot()+
+  theme_minimal()
+datos$nit=as.factor(datos$nit)
+plot(datos$soc,datos$clf,pch=19,col=datos$nit,cex=2,asp = 1)
+#Analisis de regresión
+abline(lm(datos$clf~datos$soc),col='orange',lwd=2)
+```
+
+```{r}
+
+#Analisis de regresión
+reg=lm(datos$clf~datos$soc)
+summary(reg)
+
+atan(36.89)*180/pi
+cor(datos$clf,datos$soc)## Estandarización de variables
+
+```
+
+Score Z
+$$z=\frac{x-\mu}{\sigma}$$
+```{r}
+# Score Z
+clf_est=scale(clf)
+soc_est=scale(soc)
+datos_est=data.frame(nit,clf_est,soc_est)
+plot(datos_est$clf_est,datos_est$soc_est,pch=19,col=as.factor(datos_est$nit),
+     cex=2)
+cor(clf_est,soc_est)
+```
+
+Analisis de covarianza
+```{r}
+# Covariable va primero
+mod_cov=aov(datos$clf~datos$soc+datos$nit)
+summary(mod_cov)
+```
+
+Hipotesis 2 
+$$H_0: \delta=0$$
+```{r}
+mod_cov2=aov(datos$clf~datos$soc+datos$pH+datos$nit)
+summary(mod_cov2)
+# pH no explica clorofila, se saca del modelo
+```
+
+Hipotesis 3
+$$H_0:\gamma=0$$
+```{r}
+plot(datos$pH,datos$clf,pch=19,col=datos$nit,cex=2)
+abline(lm(datos$clf~datos$pH),col='orange',lwd=2)
+```
+
+```{r}
+#Analisis de regresión
+
+ggplot(data = datos,aes(x=soc,y=clf,color=nit))+
+  geom_point()+
+  geom_smooth(method = 'lm')+
+  theme_minimal()
+```
+
+```{r}
+# Si el pvalor de la interaccion entre nitrogeno y carbono organico es mayor a 5%, no hay problema
+mod_cov=aov(datos$clf~datos$soc+datos$nit+(datos$soc*datos$nit))
+summary(mod_cov)
+ggplot(data = datos,aes(x=soc,y=clf,color=nit))+
+  geom_point()+
+  geom_smooth(method = 'lm',)+
+  coord_fixed()+
+  theme_minimal()
+```
+
+Modelo analisis de covarianza - 1 Covariable
+$$y_{ij}=\mu+\tau_i+\delta_{(x_i-\bar{x})}+\epsilon_{ij}$$
+Modelo analisis de covarianza - 2 Covariables
+$$y_{ij}=\mu+\tau_i+\delta(x_i-\bar{x})+\rho(w_i-\bar{w})+\epsilon_{ij}$$
+$$
+\text{Ejercicio: Con su propio número de cedula cree datos de salinidad (covariable).}\\
+\text{Su respuesta es una variable rendimiento de cualquier cultivo que se encuentre en el CAM}\\
+\text{Su factor esta asociado a tratamientos que usted considere puedan atenuar el efecto de la salinidad en el cultivo}\\
+\text{Correr analisis de varianza, comparaciones multiples, normalidad, igualdad de varianza y revisar enfoque no parametrico de analisis de covarianza}$$

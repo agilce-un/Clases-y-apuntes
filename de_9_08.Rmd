@@ -1,0 +1,123 @@
+---
+title: "DE_9_08_24"
+output: html_document
+date: '2024-08-09'
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# diseño factorial completo en arreglo completamente al azar
+```{r}
+set.seed(123)
+fique=data.frame(sombra=gl(3,12,36,paste0("S",c(0,25,50))),
+                 fert=gl(3,4,36,c("F0","FC","FE")),
+                 altura=c(rnorm(4,50,2),
+                   rnorm(4,52,1.5),
+                   rnorm(4,55,1.7),
+                   rnorm(4,65,1.3),
+                   rnorm(4,70,1.4),
+                   rnorm(4,75,1.3),
+                   rnorm(4,80,1.2),
+                   rnorm(4,82,1.7),
+                   rnorm(4,84,1.6)
+                 ))
+```
+
+# arbol colapsable
+```{r}
+library(collapsibleTree)
+collapsibleTree(df = fique,hierarchy=c("sombra","fert","altura"))
+```
+
+# desbalanceado
+```{r}
+fique2=fique
+#fique[,3]=NA
+```
+
+
+
+# Estadistica descriptiva
+```{r}
+library(tidyverse)
+# creacion de grilla 9x4
+grilla=expand.grid(x=seq(0,3,1),y=seq(0,8,1))
+plot(grilla,col=fique$altura,pch=16)
+grid(nx = 4,ny = 9,col = "red")
+# posiciones x y y
+fique$x=grilla$x
+fique$y=grilla$y
+# columna con nombres de tratamiento
+fique$trt=interaction(fique$sombra,fique$fert)
+# aleatorizacion trt
+fique$trt=sample(fique$trt,36,replace = F)
+# aleatroizacion en campo
+ggplot(fique,aes(x=x,y=y,fill=altura))+
+  geom_tile(color="black")+
+  geom_text(aes(x=x,y=y,label=trt),color="white")+
+  theme_void()
+```
+```{r}
+fique$sombra=factor(fique$sombra,levels = c("S50","S25","S0"))
+ggplot(fique,aes(x=sombra,y=altura,fill=fert))+
+  geom_boxplot()+
+  geom_hline(aes(yintercept=mean(altura)))+
+  theme_bw()
+```
+```{r}
+options(digits=4)
+fique |> group_by(sombra,fert) |> summarize(media=mean(altura))
+a=round(tapply(fique$altura,list(fique$sombra,fique$fert),mean),2)
+addmargins(a,FUN = mean)
+```
+# GRAFICO DE INTERACCION
+```{r}
+fique |> group_by(sombra,fert) |> summarize(media=mean(altura)) |> 
+  ggplot(aes(x=sombra,y=media,color=fert))+
+  geom_point()+
+  geom_line(aes(group=fert))+
+  scale_y_continuous(limits=c(45,90))+
+  theme_bw()
+par(mfrow=c(1,2))
+interaction.plot(x.factor = fique$sombra,trace.factor = fique$fert,response = fique$altura,fun = mean)
+interaction.plot(x.factor = fique$sombra,trace.factor = fique$fert,response = fique$altura,fun = sd)
+```
+
+# hipotesis factor 1
+$$H_0: \mu_{S0}=\mu_{S25}=\mu_{S50}\\H_a:H_0~es~falsa$$
+# hipotesis factor 2
+$$H_0: \mu_{F0}=\mu_{FC}=\mu_{FE}\\H_a:H_0~es~falsa$$
+# hipotesis factor 3
+$$H_0: No~hay~interaccion\\H_a:Hay~interaccion$$
+# Modelo
+$$y_{ij}=\mu+\tau_i+\beta_j+(\tau\beta)_{ij}+\epsilon_{ij}$$
+
+# Analisis de varianza
+```{r}
+mod=aov(altura~sombra*fert,data=fique)
+summary(mod)
+```
+```{r}
+plot(TukeyHSD(mod,"sombra"))
+plot(TukeyHSD(mod,"fert"))
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

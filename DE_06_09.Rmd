@@ -1,0 +1,60 @@
+---
+title: "cuadrado latino"
+output: html_document
+date: "2024-09-06"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Diseño cuadrado latino
+```{r}
+library(agricolae)
+# Define the treatments
+treatments <- c("A", "B", "C","D")
+
+# Generate the Latin Square design
+latin_square <- design.lsd(trt = treatments, seed = 2024)
+
+# Display the design
+set.seed(2024)
+datos <- data.frame(
+  fila = rep(1:4, each = 4),
+  columna = rep(1:4, times = 4),
+  tratamiento = latin_square$book$treatments,
+  respuesta = rnorm(16, mean = 20, sd = 5)
+)
+
+mod=aov(respuesta~fila+columna+tratamiento,data = datos)
+summary(mod)
+```
+
+# Cuadrado de youden
+```{r}
+tratamientos <- c("A", "B", "C", "D")
+
+# Generar el diseño de cuadrado de Youden
+diseno_youden <- design.youden(trt = tratamientos, r = 3, seed = 2024)
+
+# Mostrar el diseño
+print(diseno_youden)
+
+set.seed(2024)
+datos_youden <- data.frame(
+  fila = rep(1:4, each = 3),
+  columna = rep(1:3, times = 4),
+  tratamiento = as.vector(diseno_youden$book$tratamientos),
+  respuesta = rnorm(12, mean = 20, sd = 5)
+)
+
+modelo_youden <- aov(respuesta ~ tratamiento + fila + columna, data = datos_youden)
+summary(modelo_youden)
+```
+
+## Para el segundo parcial: 
+Investigar Diseño en bloques aumentados. 20 puntos del parcial. Exposición
+## Para el tercer parcial (Trabajo):
+Diseño en medidas repetidas
+Analisis de perfiles
+Area bajo la curva
